@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<script>
+  function arrayRotate(arr, count) {
+    const len = arr.length
+    arr.push(...arr.splice(0, (-count % len + len) % len))
+    return arr
+  }
+
+  //
+
+  // const activeIndex = 0 // .at(activeIndex)
+  const activeIndex = -1 // .at(activeIndex)
+
+  let counter = 0
+  function wordChange() {
+    counter += 1
+    const lastCounter = counter
+
+    setTimeout(() => { if (lastCounter == counter) applyWord() }, 300)
+  }
+
+  function getLanguage() {
+    return (new URLSearchParams(window.location.search)).get("lang") || "de"
+  }
+
+  function setAnchor(anchor) {
+    location.href = "#" + anchor
+  }
+
+  function getWords() {
+    const words = document.querySelector(".word").value.split(/\n/)
+    return words.filter(word => word.length > 0)
+  }
+
+  function setWord(word) {
+    document.querySelector(".word").value = word
+  }
+
+  function applyWord() {
+    const en = document.querySelector(".en")
+    const de = document.querySelector(".de")
+    const count = document.querySelector(".count")
+
+    const words = getWords()
+    const wordsEnc = words.map(word => encodeURI(word))
+    const wordEnc = (wordsEnc || ['']).at(activeIndex)
+
+    count.innerText = words.length
+
+    // console.log(`words: ${words} // wordsEnc: ${wordsEnc} // wordEnc: ${wordEnc}`)
+
+    if (wordEnc) {
+      en.src = `https://en.wiktionary.org/wiki/${wordEnc}#German`
+      de.src = `https://${getLanguage()}.wiktionary.org/wiki/${wordEnc}#${wordEnc}_(Deutsch)`
+    } else {
+      en.src = `about:blank`
+      de.src = `about:blank`
+    }
+
+    setAnchor(wordsEnc.join('-'))
+  }
+
+  const useAnchor = (event) => {
+    if (location.hash.length > 2) {
+      const anchor = location.hash.substr(1)
+      setWord(decodeURI(anchor).replaceAll('-', '\n'))
+      applyWord()
+    }
+  }
+
+  const rotateWord = (direction) => {
+    setWord(arrayRotate(getWords(), direction).join('\n'))
+    applyWord()
+  }
+
+  const destroyWord = () => {
+    const newWords = [...getWords()]
+    newWords.splice(activeIndex, 1)
+    setWord(newWords.join('\n'))
+    applyWord()
+  }
+
+  const setLanguage = (language) => {
+    const url = new URL(window.location)
+    url.searchParams.set('lang', language)
+    window.history.pushState({}, '', url)
+    applyWord()
+  }
+
+  addEventListener("DOMContentLoaded", useAnchor)
+  addEventListener("hashchange", useAnchor)
+</script>
+<style>
+  body { margin-top: 0; }
+  .container { display: flex; height: calc(100vh - 60px); flex-direction: column; }
+
+  .ui { display: flex; flex-direction: row; justify-content: center; padding: 20px 0; }
+  .word { display: block; width: 300px; font-family: sans-serif; }
+  .button { display: block; margin: 0 0 0 10px; }
+
+  .en, .de { flex-grow: 1; border: 0; }
+  .en { background: #f5f5f5; }
+  .de { background: #f9f9f9; }
+
+  .count { margin: 0.5em 0 0 1em; }
+</style>
+<body>
+  <div class="ui">
+    <textarea class="word" type="text" onkeyup="wordChange()" rows=2></textarea>
+    <button class="button" onclick="rotateWord(1)"><-</button>
+    <button class="button" onclick="rotateWord(-1)">-></button>
+    <button class="button" onclick="destroyWord()">x</button>
+    <span class="count"></span>
+    <button class="button" onclick="setLanguage('de')">de</button>
+    <button class="button" onclick="setLanguage('ru')">ru</button>
+  </div>
+
+  <div class="container">
+    <iframe class="en"></iframe>
+    <iframe class="de"></iframe>
+  </div>
+</body>
